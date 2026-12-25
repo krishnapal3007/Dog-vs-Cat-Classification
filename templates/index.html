@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PetVision AI — Cats vs Dogs SVM Classifier</title>
+    <style>
+        :root {
+            --bg: #070b14;
+            --card: rgba(17, 24, 39, 0.84);
+            --border: rgba(255, 255, 255, 0.11);
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --accent: #10b981;
+            --accent-2: #06b6d4;
+            --cat: #f59e0b;
+            --dog: #38bdf8;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: "Segoe UI", system-ui, sans-serif; }
+        body {
+            min-height: 100vh;
+            background:
+                radial-gradient(circle at 12% 12%, rgba(16, 185, 129, 0.2), transparent 36%),
+                radial-gradient(circle at 88% 85%, rgba(6, 182, 212, 0.2), transparent 38%),
+                var(--bg);
+            color: var(--text);
+            padding: 24px;
+        }
+        .shell { max-width: 1180px; margin: 0 auto; }
+        .topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
+        .brand { display: flex; align-items: center; gap: 14px; }
+        .badge-icon {
+            width: 48px; height: 48px; border-radius: 14px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            display: grid; place-items: center; font-size: 24px;
+            box-shadow: 0 10px 26px rgba(16, 185, 129, 0.3);
+        }
+        .brand h1 { font-size: 24px; font-weight: 700; }
+        .brand p { color: var(--muted); font-size: 13px; margin-top: 2px; }
+        .pills { display: flex; gap: 8px; flex-wrap: wrap; }
+        .pill {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border);
+            padding: 7px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            color: #e2e8f0;
+            display: flex; align-items: center; gap: 6px;
+        }
+        .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            backdrop-filter: blur(18px);
+            border-radius: 20px;
+            padding: 22px;
+            box-shadow: 0 20px 55px rgba(0, 0, 0, 0.4);
+        }
+        .section-title {
+            font-size: 12px; text-transform: uppercase; letter-spacing: 1px;
+            color: var(--muted); margin-bottom: 12px; font-weight: 700;
+        }
+
+        .drop-zone {
+            border: 2px dashed rgba(255, 255, 255, 0.2);
+            border-radius: 16px;
+            background: rgba(5, 8, 16, 0.6);
+            min-height: 240px;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            padding: 18px;
+            cursor: pointer;
+            transition: border-color 0.2s, background 0.2s;
+            text-align: center;
+        }
+        .drop-zone:hover, .drop-zone.drag {
+            border-color: var(--accent);
+            background: rgba(16, 185, 129, 0.08);
+        }
+        .drop-zone img {
+            max-width: 100%;
+            max-height: 230px;
+            border-radius: 12px;
+            object-fit: contain;
+        }
+
+        .primary-btn {
+            width: 100%; border: none; border-radius: 12px; padding: 13px 18px;
+            font-size: 15px; font-weight: 700; color: white; margin-top: 14px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            cursor: pointer;
+        }
+        .primary-btn:hover { opacity: 0.94; }
+
+        .verdict-box {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 18px; border-radius: 14px;
+            background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border);
+            margin-bottom: 18px;
+        }
+        .verdict-main { font-size: 30px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
+        .margin-badge {
+            padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+            background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4);
+        }
+
+        .bar-wrap { margin-bottom: 18px; }
+        .bar-labels { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; color: #cbd5e1; }
+        .bar-track { height: 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; display: flex; }
+        .bar-cat { background: linear-gradient(90deg, #f59e0b, #fbbf24); transition: width 0.35s ease; }
+        .bar-dog { background: linear-gradient(90deg, #06b6d4, #38bdf8); transition: width 0.35s ease; }
+
+        .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .meta-item {
+            background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border);
+            padding: 10px 12px; border-radius: 10px; font-size: 12px; color: var(--muted);
+        }
+        .meta-item strong { display: block; color: var(--text); font-size: 14px; margin-top: 2px; }
+
+        .samples-card { margin-top: 20px; }
+        .samples-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 12px;
+        }
+        .sample-tile {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: transform 0.15s, border-color 0.15s;
+        }
+        .sample-tile:hover { transform: translateY(-2px); border-color: var(--accent); }
+        .sample-tile img { width: 100%; height: 90px; object-fit: cover; display: block; }
+        .sample-tile span { display: block; padding: 6px 8px; font-size: 11px; color: var(--muted); text-align: center; }
+
+        @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+<div class="shell">
+    <div class="topbar">
+        <div class="brand">
+            <div class="badge-icon">🐾</div>
+            <div>
+                <h1>PetVision AI</h1>
+                <p>Cats vs Dogs Image Classification using Linear Support Vector Machine (SVM)</p>
+            </div>
+        </div>
+        <div class="pills">
+            <div class="pill"><span class="dot"></span> <span id="infoModel">LinearSVC</span></div>
+            <div class="pill" id="infoShape">64x64 RGB/BGR</div>
+            <div class="pill" id="infoClasses">Cat vs Dog</div>
+        </div>
+    </div>
+
+    <div class="grid">
+        <div class="card">
+            <div class="section-title">1. Upload Image or Drop Here</div>
+            <input type="file" id="fileInput" accept="image/*" hidden>
+            <div class="drop-zone" id="dropZone" onclick="fileInput.click()">
+                <div id="previewArea" style="color:var(--muted);font-size:14px;">
+                    📷 Click or drag &amp; drop any Cat/Dog image here
+                </div>
+            </div>
+            <button class="primary-btn" onclick="fileInput.click()">📁 Choose Image to Classify</button>
+        </div>
+
+        <div class="card">
+            <div class="section-title">2. SVM Classification Result</div>
+            <div class="verdict-box">
+                <div class="verdict-main" id="verdictMain">🐾 --</div>
+                <span class="margin-badge" id="marginBadge">Margin: --</span>
+            </div>
+
+            <div class="bar-wrap">
+                <div class="bar-labels">
+                    <span>🐱 Cat: <strong id="catPct">0%</strong></span>
+                    <span>🐶 Dog: <strong id="dogPct">0%</strong></span>
+                </div>
+                <div class="bar-track">
+                    <div class="bar-cat" id="barCat" style="width:0%"></div>
+                    <div class="bar-dog" id="barDog" style="width:0%"></div>
+                </div>
+            </div>
+
+            <div class="meta-grid">
+                <div class="meta-item">Inference Time<strong id="metaLatency">-- ms</strong></div>
+                <div class="meta-item">Original Size<strong id="metaSize">--</strong></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card samples-card">
+        <div class="section-title">3. Quick Test Gallery (Dataset Samples)</div>
+        <div class="samples-grid" id="samplesGrid"></div>
+    </div>
+</div>
+
+<script>
+async function loadInfoAndSamples() {
+    try {
+        const infoRes = await fetch("/api/info");
+        if (infoRes.ok) {
+            const d = await infoRes.json();
+            infoModel.textContent = d.model_type;
+            infoShape.textContent = d.input_shape;
+        }
+        const sampRes = await fetch("/api/samples");
+        if (sampRes.ok) {
+            const s = await sampRes.json();
+            samplesGrid.innerHTML = s.samples.map(item => `
+                <div class="sample-tile" onclick="classifySample('${item.path}')">
+                    <img src="/dataset-img/${item.path}" alt="${item.label}">
+                    <span>${item.label}</span>
+                </div>
+            `).join("");
+            if (s.samples.length > 0) {
+                classifySample(s.samples[0].path);
+            }
+        }
+    } catch (_) {}
+}
+
+function renderResult(d) {
+    verdictMain.textContent = `${d.emoji} ${d.prediction}`;
+    marginBadge.textContent = `Margin: ${d.decision_margin}`;
+    catPct.textContent = `${d.cat_probability}%`;
+    dogPct.textContent = `${d.dog_probability}%`;
+    barCat.style.width = `${d.cat_probability}%`;
+    barDog.style.width = `${d.dog_probability}%`;
+    metaLatency.textContent = `${d.latency_ms} ms`;
+    metaSize.textContent = d.original_size;
+}
+
+async function classifySample(relPath) {
+    previewArea.innerHTML = `<img src="/dataset-img/${relPath}" alt="Selected Sample">`;
+    const res = await fetch("/api/predict-sample", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: relPath }),
+    });
+    const d = await res.json();
+    if (res.ok) renderResult(d);
+}
+
+async function classifyFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+        previewArea.innerHTML = `<img src="${e.target.result}" alt="Uploaded Image">`;
+    };
+    reader.readAsDataURL(file);
+
+    const fd = new FormData();
+    fd.append("image", file);
+    const res = await fetch("/api/predict", { method: "POST", body: fd });
+    const d = await res.json();
+    if (!res.ok) { alert(d.error || "Prediction error"); return; }
+    renderResult(d);
+}
+
+fileInput.addEventListener("change", e => classifyFile(e.target.files[0]));
+dropZone.addEventListener("dragover", e => { e.preventDefault(); dropZone.classList.add("drag"); });
+dropZone.addEventListener("dragleave", () => dropZone.classList.remove("drag"));
+dropZone.addEventListener("drop", e => {
+    e.preventDefault();
+    dropZone.classList.remove("drag");
+    classifyFile(e.dataTransfer.files[0]);
+});
+
+window.addEventListener("DOMContentLoaded", loadInfoAndSamples);
+</script>
+</body>
+</html>
